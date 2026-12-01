@@ -1,9 +1,9 @@
 {
  "meta": {
-  "fetched_at": "2026-11-25T16:01:41+00:00",
+  "fetched_at": "2026-12-01T22:15:28+00:00",
   "source": "Open Food Facts (products sold in Australia, tagged as stocked at a major supermarket)",
   "licence": "Open Database License (ODbL) 1.0; images CC BY-SA. https://world.openfoodfacts.org/data",
-  "products": 1669,
+  "products": 1762,
   "real_prices": 86
  },
  "prices": [
