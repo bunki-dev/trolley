@@ -198,9 +198,33 @@ class OfflineProvider:
             return [] if called else [_call("search_help", question=user[:200])]
 
         if re.search(r"\b(swap|substitute|alternative|instead|replace)\b", t):
+            if "substitute_in_basket" not in called:
+                # The customer picked a substitute we already suggested: swap it in (confirmation follows).
+                suggested = [d for _n, d in _results(before, ("find_substitutes",))]
+                suggested += [d for n, d in done if n == "find_substitutes"]
+                suggested = [d for d in suggested if d.get("substitutes")]
+                picking = re.search(
+                    r"\b(swap (it|in|that|the)|use (the|that|this|it)|take (the|that|this)|go with)\b", t
+                ) or (re.search(r"\bswap\b", t) and re.search(r"\b(first|second|third|one|it)\b", t))
+                if suggested and picking:
+                    latest = suggested[-1]
+                    subs = latest["substitutes"]
+                    idx = self._ordinal(t)
+                    target = subs[idx] if idx is not None and -len(subs) <= idx < len(subs) else subs[0]
+                    return [
+                        _call(
+                            "substitute_in_basket",
+                            original_code=latest["original"]["code"],
+                            substitute_code=target["code"],
+                        )
+                    ]
             prods = _last_products(before)
             idx = self._ordinal(t)
             if prods and not called:
+                if "out of stock" in t:
+                    oos = [p for p in prods if not p.get("in_stock", True)]
+                    if oos:
+                        return [_call("find_substitutes", code=oos[0]["code"])]
                 target = prods[idx] if idx is not None and -len(prods) <= idx < len(prods) else prods[0]
                 return [_call("find_substitutes", code=target["code"])]
             return []
@@ -254,7 +278,7 @@ class OfflineProvider:
 
     @staticmethod
     def _confirmable() -> list[str]:
-        return ["place_order", "cancel_order", "set_basket_qty"]
+        return ["place_order", "cancel_order", "set_basket_qty", "substitute_item"]
 
     @staticmethod
     def _days(t: str) -> list[str]:
@@ -341,10 +365,15 @@ class OfflineProvider:
         subs = data["substitutes"]
         if not subs:
             return f"I couldn't find a close swap for [[{data['original']['code']}]] that keeps your allergy filters."
-        lines = [f"- [[{s['code']}]] ({s['price_difference']} difference)" for s in subs]
-        return f"Swaps for [[{data['original']['code']}]] that keep the same allergen and label profile:\n" + "\n".join(
-            lines
-        )
+        lines = [f"- [[{s['code']}]] ({s['price_difference']} difference, score {s['score']})" for s in subs]
+        head = f"Swaps for [[{data['original']['code']}]] that keep the same allergen and label profile"
+        if not data.get("original_in_stock", True):
+            head += " (it's out of stock)"
+        best = subs[0]
+        why = "; ".join(best.get("why", []))
+        tail = f"\nBest match: [[{best['code']}]] — {why}." if why else ""
+        reply = head + ":\n" + "\n".join(lines) + tail
+        return reply + "\nTell me which one to swap in and I'll check it with you first."
 
     def _r_delivery_slots(self, data: dict, done: list) -> str:
         free = [s["when"] for s in data["slots"] if s["available"]][:6]
@@ -357,6 +386,11 @@ class OfflineProvider:
             return (
                 f"Order {data['order_id']} is cancelled. {data['refund']} goes back to your card "
                 f"within {data['refund_timing']}."
+            )
+        if data["done"] == "substituted":
+            return (
+                f"Swapped {data['removed']} for {data['qty']} x {data['added']}. "
+                f"You're paying {data['charged_each']} each. {data['price_note']}"
             )
         return f"Added {data['qty']} x {data['product']}."
 
@@ -418,3 +452,4 @@ class ScriptedProvider:
         if not self.responses:
             return LLMResponse("(script ended)", [], Usage(), self.model)
         return self.responses.pop(0)
+
