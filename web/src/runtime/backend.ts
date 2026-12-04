@@ -1,4 +1,5 @@
 import type { AppState, ChatResponse, Meta } from "../types";
+import { createInstantBackend } from "./instantDemo";
 import { loadSettings } from "./settings";
 
 export interface ToolResult {
@@ -15,7 +16,7 @@ export interface Backend {
   reset(): Promise<{ state: AppState }>;
 }
 
-export function createBackend(): Backend {
+function createPyodideBackend(): Backend {
   const worker = new Worker(new URL("./pyWorker.ts", import.meta.url), { type: "module" });
   const pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void }>();
   let nextId = 1;
@@ -51,5 +52,50 @@ export function createBackend(): Backend {
     tool: (name, args) => call("tool", name, args),
     confirm: (token) => call("confirm", token),
     reset: () => call("reset"),
+  };
+}
+
+// The full agent runs the real Python package in the browser with Pyodide, which
+// means downloading the runtime on first visit. That download can fail — a slow
+// network, a blocked CDN, or a bad module fetch ("Failed to fetch dynamically
+// imported module … pyodide.mjs") used to leave visitors on a dead error screen.
+// Now the page falls back to the instant demo instead: a deterministic agent over
+// 35 real products with the same tools, basket, orders and guardrails, clearly
+// labelled in the UI. Nothing is ever half-loaded with no way forward.
+const PYODIDE_TIMEOUT_MS = 20000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((_resolve, reject) => setTimeout(() => reject(new Error(label)), ms)),
+  ]);
+}
+
+export function createBackend(): Backend {
+  const pyodide = createPyodideBackend();
+  const instant = createInstantBackend();
+  let active: Backend = pyodide;
+
+  return {
+    async start(progress) {
+      try {
+        const s = await withTimeout(
+          pyodide.start(progress),
+          PYODIDE_TIMEOUT_MS,
+          "The full Python agent took too long to start.",
+        );
+        active = pyodide;
+        return { ...s, meta: { ...s.meta, mode: "pyodide" } };
+      } catch {
+        progress("Starting the instant demo instead");
+        const s = await instant.start(progress);
+        active = instant;
+        return { ...s, meta: { ...s.meta, mode: "instant" } };
+      }
+    },
+    chat: (message) => active.chat(message),
+    tool: (name, args) => active.tool(name, args),
+    confirm: (token) => active.confirm(token),
+    reset: () => active.reset(),
   };
 }
