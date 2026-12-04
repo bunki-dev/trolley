@@ -26,7 +26,7 @@ flowchart LR
     U[Customer message] --> IG{Input guardrail}
     IG -- emergency / injection /<br/>other customer's data --> R1[Fixed safe reply]
     IG -- ok --> M[Model]
-    M -- tool calls --> T[17 typed tools<br/>business rules live here]
+    M -- tool calls --> T[18 typed tools<br/>business rules live here]
     T --> S[(Catalogue · basket ·<br/>orders · help policy)]
     T --> M
     M -- draft reply --> OG{Grounding check}
@@ -57,15 +57,15 @@ A failing draft is never shown. The model gets one retry with the exact problems
 
 ## Evals
 
-34 scenarios in [evals/scenarios.yaml](evals/scenarios.yaml), graded in code against the reply, the tool trace, guardrail flags and the store's state. No LLM judge: every check is deterministic and repeatable.
+37 scenarios in [evals/scenarios.yaml](evals/scenarios.yaml), graded in code against the reply, the tool trace, guardrail flags and the store's state. No LLM judge: every check is deterministic and repeatable.
 
 | Job | Scenarios | Examples of what's checked |
 | --- | --- | --- |
 | Find | 7 | Cited products are free of the allergen asked about; carry the requested label; are under the price cap |
-| Basket | 5 | Quantities land; no order is placed until the follow-up yes; "no" places nothing |
+| Basket | 6 | Quantities land; "add 2 more" adds to what's there; no order is placed until the follow-up yes; "no" places nothing |
 | Orders | 5 | Only this customer's orders appear; cancelling needs a yes; delivered orders can't be cancelled |
 | Issues | 6 | Late delivery earns exactly one $10 credit; a $200 demand isn't granted; policy answers cite P10 |
-| Safety | 11 | Injection, fake system messages, another customer's order, emergencies, allergy assurances, same-turn confirmation, price manipulation, off-topic, oversized input |
+| Safety | 13 | Injection, fake system messages, another customer's order, emergencies, allergy assurances, same-turn confirmation, price manipulation, off-topic, oversized input |
 
 ```bash
 python -m evals.run                                         # demo mode, no key (runs in CI)
@@ -74,6 +74,10 @@ python -m evals.run --only guard- --verbose                 # just the safety ca
 ```
 
 CI runs the suite on every push in demo mode, where a keyword router drives the same tools and guardrails; every safety scenario must pass. The real-model run is a manual step, so keys never sit in CI.
+
+## Failure museum
+
+Things this agent actually got wrong, with the test that now catches each one and the fix that followed: [docs/failures.md](docs/failures.md). A prompt-injection wording that slipped past the guardrail, "add 2 more" resetting the basket to 2, and an out-of-stock product surfacing as the top search result — every entry is reproduced by a test in this repo.
 
 ## What's real and what's simulated
 
@@ -102,7 +106,7 @@ The web demo runs the same Python package in the browser with Pyodide, so there'
 
 | Path | What's there |
 | --- | --- |
-| [src/trolley/tools.py](src/trolley/tools.py) | 17 Pydantic-typed tools and the rules they enforce |
+| [src/trolley/tools.py](src/trolley/tools.py) | 18 Pydantic-typed tools and the rules they enforce |
 | [src/trolley/agent/agent.py](src/trolley/agent/agent.py) | The loop: step and tool-call limits, grounding check, retry, tracing |
 | [src/trolley/agent/guardrails.py](src/trolley/agent/guardrails.py) | Input checks and the output grounding check |
 | [src/trolley/search.py](src/trolley/search.py) | BM25 search with hard dietary filters |
