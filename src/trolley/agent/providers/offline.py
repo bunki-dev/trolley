@@ -212,8 +212,10 @@ class OfflineProvider:
             idx = self._ordinal(t)
             if prods and (idx is not None or re.search(r"\b(it|that|this|them|those)\b", t)):
                 target = prods[idx if idx is not None and -len(prods) <= idx < len(prods) else 0]
-                qty = 0 if remove else self._qty(t)
-                return [_call("set_basket_qty", code=target["code"], qty=qty)]
+                if remove:
+                    return [_call("set_basket_qty", code=target["code"], qty=0)]
+                # "add 2 more" adds to what's there; set_basket_qty would set the total to 2.
+                return [_call("add_to_basket", code=target["code"], qty=self._qty(t))]
 
         if re.search(r"\b(basket|trolley|cart|total)\b", t):
             return [] if called else [_call("view_basket")]
@@ -254,7 +256,7 @@ class OfflineProvider:
 
     @staticmethod
     def _confirmable() -> list[str]:
-        return ["place_order", "cancel_order", "set_basket_qty"]
+        return ["place_order", "cancel_order", "set_basket_qty", "add_to_basket"]
 
     @staticmethod
     def _days(t: str) -> list[str]:
@@ -330,6 +332,9 @@ class OfflineProvider:
         if data.get("qty") == 0:
             return f"Removed it. Your basket is now {data['basket_total']}."
         return f"Added {data['qty']} x {data['updated']}. Basket total: {data['basket_total']}."
+
+    def _r_add_to_basket(self, data: dict, done: list) -> str:
+        return f"Added {data['added']} x {data['updated']}. Basket total: {data['basket_total']}."
 
     def _r_view_basket(self, data: dict, done: list) -> str:
         if not data["lines"]:

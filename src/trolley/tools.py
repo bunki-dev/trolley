@@ -60,7 +60,12 @@ class CheckAllergenArgs(BaseModel):
 
 class QtyArgs(BaseModel):
     code: str
-    qty: int = Field(ge=0, le=24, description="New quantity; 0 removes it.")
+    qty: int = Field(ge=0, le=24, description="New total quantity; 0 removes it.")
+
+
+class AddArgs(BaseModel):
+    code: str
+    qty: int = Field(1, ge=1, le=24, description="How many to add to the quantity already in the basket.")
 
 
 class SubArgs(BaseModel):
@@ -143,6 +148,7 @@ def search_products(ctx: Ctx, a: SearchArgs) -> dict:
         labels=a.labels,
         aisle=a.aisle,
         max_price_cents=round(a.max_price * 100) if a.max_price else None,
+        in_stock_only=True,
         limit=a.limit,
     )
     out = {
@@ -222,6 +228,34 @@ def set_basket_qty(ctx: Ctx, a: QtyArgs) -> dict:
         raise ToolError(str(e)) from e
     v = ctx.store.basket_view()
     return {"updated": p.title, "qty": a.qty, "basket_total": v["total"], "items": v["items"]}
+
+
+def add_to_basket(ctx: Ctx, a: AddArgs) -> dict:
+    """Add to what's already there. set_basket_qty sets an absolute total, so "add 2 more" must not
+    call it with 2: that silently overwrote the basket instead of adding (see docs/failures.md)."""
+    p = ctx.store.cat.get(a.code)
+    if not p:
+        raise ToolError(f"No product with code {a.code}. Search for it first.")
+    current = ctx.store.basket.get(a.code, 0)
+    total = current + a.qty
+    if total > 24:
+        raise ToolError(f"That would be {total} x {p.title} in the basket; the most is 24.")
+    if a.qty > 0:
+        hit = [k for k in _profile_allergens(ctx) if p.allergen_status(k) in ("contains", "may_contain")]
+        if hit:
+            names = ", ".join(ALLERGENS[k] for k in hit)
+            return ctx.store.propose(
+                "add_allergen_item",
+                {"code": a.code, "qty": total},
+                f"{p.title} contains or may contain {names}, which is on {ctx.store.customer.name}'s allergy list. "
+                f"Add {a.qty} more (making {total} in total) anyway?",
+            )
+    try:
+        p = ctx.store.set_qty(a.code, total)
+    except StoreError as e:
+        raise ToolError(str(e)) from e
+    v = ctx.store.basket_view()
+    return {"updated": p.title, "added": a.qty, "qty": total, "basket_total": v["total"], "items": v["items"]}
 
 
 def find_substitutes(ctx: Ctx, a: SubArgs) -> dict:
@@ -449,10 +483,18 @@ TOOLS: list[Tool] = [
     Tool("view_basket", "The basket: lines, subtotal, delivery fee and total.", NoArgs, view_basket, "basket"),
     Tool(
         "set_basket_qty",
-        "Set a product's quantity in the basket (0 removes it). Adding something that "
-        "conflicts with the customer's allergies needs their confirmation.",
+        "Set a product's total quantity in the basket (0 removes it). To add to what's already "
+        "there, use add_to_basket instead.",
         QtyArgs,
         set_basket_qty,
+        "basket",
+    ),
+    Tool(
+        "add_to_basket",
+        "Add a number of a product to the quantity already in the basket. Adding something that "
+        "conflicts with the customer's allergies needs their confirmation.",
+        AddArgs,
+        add_to_basket,
         "basket",
     ),
     Tool("delivery_slots", "Available delivery windows.", SlotsArgs, delivery_slots, "orders"),

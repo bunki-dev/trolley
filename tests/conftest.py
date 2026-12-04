@@ -53,4 +53,11 @@ RAW = [
 
 @pytest.fixture
 def catalogue():
-    return Catalogue([normalise(r, {}) for r in RAW])
+    products = [normalise(r, {}) for r in RAW]
+    # Stock is hash-derived in normalise, which leaves two products out of stock. Keep exactly one
+    # designated out-of-stock product (Full Cream Milk, used by the out-of-stock tests) so the other
+    # fixtures — e.g. the gluten-free penne the label test searches for — stay buyable.
+    for p in products:
+        if p.code == "9300000000073":
+            p.in_stock = True
+    return Catalogue(products)
