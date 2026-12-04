@@ -4,6 +4,8 @@
 
 [Try the demo](https://bunki-dev.github.io/trolley/) · runs entirely in your browser · bring your own Claude or Azure OpenAI key, or use the free demo mode
 
+The page loads an instant demo first — 35 real products, no download — and upgrades to the full Python agent (all 1,600+ products) in your browser when Pyodide loads. If Pyodide can't load, the instant demo stays up, clearly labelled, with the same tools, basket, orders and guardrails.
+
 It runs on **1,600+ real products sold in Australia** from [Open Food Facts](https://world.openfoodfacts.org), with real names, sizes, barcodes, ingredients, allergen and "may contain" data, dietary labels, nutrition and photos. A supermarket would plug in its own catalogue, pricing, stock and order systems behind the same tools.
 
 > Why I built it: this is the agent described in the AI Engineer role in a supermarket's AI Commerce team. I wanted to show the part that's hard to get right: not the chat window, but grounding, guardrails, evals and the engineering around them.
@@ -96,7 +98,7 @@ python -m trolley.mcp_server                     # the same tools over MCP, guar
 pytest -q
 ```
 
-The web demo runs the same Python package in the browser with Pyodide, so there's no server and an API key never leaves the device. `--trace` prints every tool call and guardrail flag; set `TROLLEY_TRACE_DIR` to export OpenTelemetry-style spans as JSONL.
+The web demo runs the same Python package in the browser with Pyodide, so there's no server and an API key never leaves the device. `--trace` prints every tool call and guardrail flag; set `TROLLEY_TRACE_DIR` to export OpenTelemetry-style spans as JSONL. If Pyodide can't load (slow network, blocked CDN, failed module fetch), the page falls back to a deterministic instant demo in [`web/src/runtime/instantDemo.ts`](web/src/runtime/instantDemo.ts) over 35 real products from the same snapshot, with the same tools, basket, orders and guardrails — clearly labelled in the UI, and with static copy in [`web/index.html`](web/index.html) so the page is readable before JavaScript loads.
 
 ## Code map
 
@@ -109,7 +111,7 @@ The web demo runs the same Python package in the browser with Pyodide, so there'
 | [src/trolley/helpdesk.py](src/trolley/helpdesk.py) · [help_policy.md](src/trolley/data/help_policy.md) | The help policy and the refund engine |
 | [src/trolley/store.py](src/trolley/store.py) | Basket, orders, slots and the confirmation gate |
 | [evals/](evals) | Scenarios and the deterministic grader |
-| [web/](web) | React and TypeScript app, Pyodide worker |
+| [web/](web) | React and TypeScript app, Pyodide worker, instant-demo fallback (`src/runtime/instantDemo.ts`, `src/data/demoProducts.ts`) |
 
 ## Data and licence
 

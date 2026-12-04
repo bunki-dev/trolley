@@ -104,4 +104,7 @@ export interface Meta {
   licence?: string;
   products?: number;
   real_prices?: number;
+  // Which engine is serving this visit: the full Python agent over Pyodide, or
+  // the deterministic instant demo (see runtime/instantDemo.ts).
+  mode?: "pyodide" | "instant";
 }
