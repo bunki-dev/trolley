@@ -7,4 +7,5 @@ web/node_modules
 web/dist/
 web/public/py/
 evals/reports/*.json
-evals/results/
+evals/results/*
+!evals/results/latest.md
