@@ -143,6 +143,7 @@ def search_products(ctx: Ctx, a: SearchArgs) -> dict:
         labels=a.labels,
         aisle=a.aisle,
         max_price_cents=round(a.max_price * 100) if a.max_price else None,
+        in_stock_only=True,
         limit=a.limit,
     )
     out = {
@@ -222,36 +223,6 @@ def set_basket_qty(ctx: Ctx, a: QtyArgs) -> dict:
         raise ToolError(str(e)) from e
     v = ctx.store.basket_view()
     return {"updated": p.title, "qty": a.qty, "basket_total": v["total"], "items": v["items"]}
-
-
-def find_substitutes(ctx: Ctx, a: SubArgs) -> dict:
-    p = ctx.store.cat.get(a.code)
-    if not p:
-        raise ToolError(f"No product with code {a.code}.")
-    name_words = set(p.name.lower().split())
-    cands = []
-    for q in ctx.store.cat.products:
-        if q.code == p.code or q.aisle != p.aisle:
-            continue
-        if not passes(q, _profile_allergens(ctx), True, [], None, None, True):
-            continue
-        # Must keep any allergen-free property the original had, and its dietary labels.
-        if any(p.allergen_status(k) == "not_listed" and q.allergen_status(k) != "not_listed" for k in ALLERGENS):
-            continue
-        if not set(p.labels) <= set(q.labels):
-            continue
-        overlap = len(name_words & set(q.name.lower().split())) + len(set(p.categories) & set(q.categories)) / 3
-        if overlap <= 0.5:
-            continue
-        cands.append((overlap, -abs(q.price.cents - p.price.cents), q))
-    cands.sort(key=lambda x: (-x[0], -x[1]))
-    subs = [{**q.card(), "price_difference": money(q.price.cents - p.price.cents)} for _, _, q in cands[: a.limit]]
-    return {
-        "original": p.card(),
-        "substitutes": _see(ctx, subs),
-        "rule": "Substitutes keep every allergen the original was free of and all its dietary labels. "
-        "If a substitute costs more, the customer pays the original price (P9).",
-    }
 
 
 def delivery_slots(ctx: Ctx, a: SlotsArgs) -> dict:
