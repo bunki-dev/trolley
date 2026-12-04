@@ -1,3 +1,4 @@
+successfully downloaded text file (SHA: 296e4b417434794fde775754fae500c2e279eb26)
 """The product catalogue: real products from Open Food Facts, normalised for the agent.
 
 What's real: names, brands, sizes, barcodes, ingredients, allergens, labels, nutrition and photos.
@@ -12,6 +13,7 @@ import hashlib
 import json
 import os
 import re
+from contextlib import suppress
 from dataclasses import dataclass, field
 from functools import lru_cache
 from importlib import resources
@@ -137,6 +139,12 @@ PRICE_MODEL = {
     "Fruit & veg": (1.2, 4.0),
     "Baby": (1.2, 16.0),
 }
+
+
+# Demo-only stock overrides live in this file next to the snapshot (data/stock_overrides.json).
+# They mark a few named products out of stock so the substitution flow can be tried; the snapshot
+# itself is never changed, and a missing or unreadable file just means no overrides.
+STOCK_OVERRIDES_FILENAME = "stock_overrides.json"
 
 
 @dataclass
@@ -300,9 +308,62 @@ class Catalogue:
         self.products = products
         self.by_code = {p.code: p for p in products}
         self.meta = meta or {}
+        self.stock_overrides: dict[str, str] = {}  # code -> reason: demo-only, in-memory stock changes
 
     def get(self, code: str) -> Product | None:
         return self.by_code.get(str(code).strip())
+
+    def apply_stock_overrides(self, rules: list[dict]) -> list[str]:
+        """Mark products out of stock for the demo, in memory only.
+
+        Each rule names products by words in the name (and optionally an aisle) and marks the
+        best-matching `limit` of them out of stock, so the substitution flow always has something
+        to find. Matching is by name, so the rules survive a data refresh, and the snapshot on
+        disk is never changed. Returns the codes marked out of stock.
+        """
+        applied: list[str] = []
+        for rule in rules:
+            if not isinstance(rule, dict):
+                continue
+            wanted = [w.lower() for w in rule.get("name_contains", []) if isinstance(w, str)]
+            aisle = rule.get("aisle")
+            prefer = [w.lower() for w in rule.get("prefer_words", []) if isinstance(w, str)]
+            try:
+                limit = max(0, int(rule.get("limit", 1)))
+            except (TypeError, ValueError):
+                limit = 1
+            matches = []
+            for p in self.products:
+                if not p.in_stock or p.code in self.stock_overrides:
+                    continue
+                name = p.name.lower()
+                if any(w not in name for w in wanted):
+                    continue
+                if aisle and p.aisle.lower() != str(aisle).lower():
+                    continue
+                matches.append((-sum(w in name for w in prefer), p.code, p))
+            matches.sort(key=lambda m: (m[0], m[1]))
+            for _, _, p in matches[:limit]:
+                p.in_stock = False
+                self.stock_overrides[p.code] = str(rule.get("reason", "demo stock override"))
+                applied.append(p.code)
+        return applied
+
+    def apply_stock_overrides_file(self, path: Path) -> list[str]:
+        """Apply the demo stock overrides file next to the snapshot, if there is one.
+
+        A missing or unreadable file means no overrides: the catalogue loads either way.
+        """
+        with suppress(OSError, ValueError):
+            data = json.loads(path.read_text())
+            rules = data.get("overrides", []) if isinstance(data, dict) else []
+            if not isinstance(rules, list):
+                return []
+            applied = self.apply_stock_overrides(rules)
+            if applied:
+                self.meta["stock_overrides_applied"] = applied
+            return applied
+        return []
 
     @classmethod
     def from_files(cls, catalogue: Path, prices: Path | None = None) -> Catalogue:
@@ -319,7 +380,9 @@ class Catalogue:
             if p.name and p.code not in seen:
                 seen.add(p.code)
                 products.append(p)
-        return cls(products, data.get("meta"))
+        out = cls(products, data.get("meta"))
+        out.apply_stock_overrides_file(catalogue.parent / STOCK_OVERRIDES_FILENAME)
+        return out
 
 
 def data_dir() -> Path:
@@ -341,3 +404,4 @@ def load() -> Catalogue:
 
 def words(text: str) -> list[str]:
     return _WORD.findall(text.lower())
+
