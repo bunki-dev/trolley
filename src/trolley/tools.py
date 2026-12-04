@@ -14,8 +14,9 @@ from pydantic import BaseModel, Field, ValidationError
 
 from . import helpdesk
 from .catalogue import ALLERGENS
-from .search import SearchIndex, allergen_keys, passes
+from .search import SearchIndex, allergen_keys
 from .store import Store, StoreError, fmt_slot, money
+from .substitution import rank_substitutes, rejection_reason
 
 
 class ToolError(Exception):
@@ -66,6 +67,14 @@ class QtyArgs(BaseModel):
 class SubArgs(BaseModel):
     code: str
     limit: int = Field(3, ge=1, le=6)
+
+
+class SwapArgs(BaseModel):
+    original_code: str
+    substitute_code: str
+    qty: int | None = Field(
+        None, ge=1, le=24, description="How many to swap in; defaults to the original's basket quantity, or 1."
+    )
 
 
 class SlotsArgs(BaseModel):
@@ -228,30 +237,59 @@ def find_substitutes(ctx: Ctx, a: SubArgs) -> dict:
     p = ctx.store.cat.get(a.code)
     if not p:
         raise ToolError(f"No product with code {a.code}.")
-    name_words = set(p.name.lower().split())
-    cands = []
-    for q in ctx.store.cat.products:
-        if q.code == p.code or q.aisle != p.aisle:
-            continue
-        if not passes(q, _profile_allergens(ctx), True, [], None, None, True):
-            continue
-        # Must keep any allergen-free property the original had, and its dietary labels.
-        if any(p.allergen_status(k) == "not_listed" and q.allergen_status(k) != "not_listed" for k in ALLERGENS):
-            continue
-        if not set(p.labels) <= set(q.labels):
-            continue
-        overlap = len(name_words & set(q.name.lower().split())) + len(set(p.categories) & set(q.categories)) / 3
-        if overlap <= 0.5:
-            continue
-        cands.append((overlap, -abs(q.price.cents - p.price.cents), q))
-    cands.sort(key=lambda x: (-x[0], -x[1]))
-    subs = [{**q.card(), "price_difference": money(q.price.cents - p.price.cents)} for _, _, q in cands[: a.limit]]
-    return {
+    result = rank_substitutes(p, ctx.store.cat.products, customer_allergens=_profile_allergens(ctx), limit=a.limit)
+    out: dict = {
         "original": p.card(),
-        "substitutes": _see(ctx, subs),
+        "original_in_stock": p.in_stock,
+        "substitutes": _see(ctx, [r.card() for r in result.ranked]),
+        "rejected": result.rejected,
+        "no_safe_substitute": result.no_safe_substitute,
         "rule": "Substitutes keep every allergen the original was free of and all its dietary labels. "
         "If a substitute costs more, the customer pays the original price (P9).",
     }
+    if result.no_safe_substitute:
+        out["why_none"] = result.no_safe_reason
+        out["next_steps"] = [
+            "Offer to search more broadly for something similar.",
+            "Offer to pass it to our customer care team for a suggestion.",
+        ]
+    else:
+        out["note"] = (
+            "Offer the best swap first, with its price and size difference. Nothing changes in the "
+            "basket until the customer picks one and confirms it with substitute_in_basket."
+        )
+    return out
+
+
+def substitute_in_basket(ctx: Ctx, a: SwapArgs) -> dict:
+    s = ctx.store
+    orig = s.cat.get(a.original_code)
+    if not orig:
+        raise ToolError(f"No product with code {a.original_code}.")
+    sub = s.cat.get(a.substitute_code)
+    if not sub:
+        raise ToolError(f"No product with code {a.substitute_code}.")
+    if orig.code == sub.code:
+        raise ToolError("That's the same product, not a substitute.")
+    reason = rejection_reason(orig, sub, customer_allergens=_profile_allergens(ctx))
+    if reason is not None:
+        raise ToolError(f"{sub.title} isn't a safe substitute for {orig.title}: {reason[1]}")
+    qty = a.qty or s.basket.get(orig.code, 1)
+    # P9: a substitute that costs more is charged at the original item's price.
+    charge_cents = min(sub.price.cents, orig.price.cents)
+    if sub.price.cents > orig.price.cents:
+        price_line = f"You'll pay {money(charge_cents)} each — the original price, since the swap costs more (P9)."
+    elif sub.price.cents < orig.price.cents:
+        price_line = f"You'll pay {money(charge_cents)} each — {money(orig.price.cents - charge_cents)} less."
+    else:
+        price_line = f"You'll pay {money(charge_cents)} each, the same price."
+    in_basket = f" The {orig.title} comes out of your basket." if orig.code in s.basket else ""
+    return s.propose(
+        "substitute_item",
+        {"original_code": orig.code, "substitute_code": sub.code, "qty": qty, "charge_cents": charge_cents},
+        f"Swap {qty} × {orig.title} ({orig.price.dollars}) for {qty} × {sub.title} ({sub.price.dollars})? "
+        f"{price_line}{in_basket}",
+    )
 
 
 def delivery_slots(ctx: Ctx, a: SlotsArgs) -> dict:
@@ -297,6 +335,22 @@ def confirm_action(ctx: Ctx, a: ConfirmArgs) -> dict:
         if p.action == "add_allergen_item":
             prod = s.set_qty(p.args["code"], p.args["qty"])
             return {"done": "added after the customer confirmed", "product": prod.title, "qty": p.args["qty"]}
+        if p.action == "substitute_item":
+            orig = s.cat.get(p.args["original_code"])
+            sub = s.set_qty(p.args["substitute_code"], p.args["qty"], charge_cents=p.args.get("charge_cents"))
+            if orig is not None and orig.code in s.basket:
+                s.set_qty(orig.code, 0)
+            charged = p.args.get("charge_cents", sub.price.cents)
+            return {
+                "done": "substituted",
+                "removed": orig.title if orig else p.args["original_code"],
+                "added": sub.title,
+                "qty": p.args["qty"],
+                "charged_each": money(charged),
+                "price_note": "Charged at the original item's price (P9)."
+                if charged < sub.price.cents
+                else "Charged at the swap price.",
+            }
     except StoreError as e:
         raise ToolError(str(e)) from e
     raise ToolError("Unknown action.")
@@ -446,6 +500,14 @@ TOOLS: list[Tool] = [
         find_substitutes,
         "basket",
     ),
+    Tool(
+        "substitute_in_basket",
+        "Swap a product for one of its substitutes from find_substitutes. Returns a summary "
+        "to confirm with the customer; the basket only changes after confirm_action.",
+        SwapArgs,
+        substitute_in_basket,
+        "basket",
+    ),
     Tool("view_basket", "The basket: lines, subtotal, delivery fee and total.", NoArgs, view_basket, "basket"),
     Tool(
         "set_basket_qty",
@@ -519,3 +581,4 @@ TOOLS: list[Tool] = [
     ),
 ]
 TOOLS_BY_NAME = {t.name: t for t in TOOLS}
+

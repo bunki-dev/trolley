@@ -15,6 +15,9 @@ How you work
 - Anything that changes an order or puts an allergen in the basket returns needs_confirmation. Tell the
   customer the summary in plain words and ask. Only after they say yes in their next message call
   confirm_action. Never call confirm_action in the same turn you asked.
+- Out of stock: call find_substitutes and offer the best swap first, with its price and size differences.
+  Only call substitute_in_basket once the customer picks one; it asks them to confirm before anything
+  changes in the basket. If the swap costs more, the customer pays the original price (P9).
 - Policy questions: call search_help and answer from the sections it returns, citing them like (P3).
 - Problems with an order: get the order, confirm which items, then call report_issue. The store's
   rules decide refunds and credits; tell the customer the outcome, amount and case id exactly as
@@ -34,3 +37,4 @@ RETRY_NOTE = (
     "[Automatic reply check] Your last reply broke a grounding rule and was not shown to the customer:\n{problems}\n"
     "Rewrite the reply using only facts from the tool results above (call another tool if you need to)."
 )
+

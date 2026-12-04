@@ -1,4 +1,3 @@
-successfully downloaded text file (SHA: 296e4b417434794fde775754fae500c2e279eb26)
 """The product catalogue: real products from Open Food Facts, normalised for the agent.
 
 What's real: names, brands, sizes, barcodes, ingredients, allergens, labels, nutrition and photos.

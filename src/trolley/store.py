@@ -118,6 +118,7 @@ class Store:
             "c-001", "Alex", "Hawthorn East", allergies=["peanuts"], notes="Prefers Australian made"
         )
         self.basket: dict[str, int] = {}
+        self.basket_prices: dict[str, int] = {}  # code -> cents actually charged per unit (P9 price cap)
         self.orders: dict[str, Order] = {}
         self.cases: list[Case] = []
         self.pending: dict[str, Pending] = {}
@@ -153,8 +154,16 @@ class Store:
                     out.append(by_aisle[aisle].pop(0))
         return out
 
-    def _order(self, oid: str, customer: str, picks: list[tuple[Product, int]], slot_start: datetime, **kw) -> Order:
-        lines = [OrderLine(p.code, p.title, q, p.price.cents) for p, q in picks]
+    def _order(
+        self,
+        oid: str,
+        customer: str,
+        picks: list[tuple[Product, int]],
+        slot_start: datetime,
+        prices: dict[str, int] | None = None,
+        **kw,
+    ) -> Order:
+        lines = [OrderLine(p.code, p.title, q, (prices or {}).get(p.code, p.price.cents)) for p, q in picks]
         o = Order(
             oid,
             customer,
@@ -216,8 +225,13 @@ class Store:
             p = self.cat.get(code)
             if not p:
                 continue
-            lines.append({**p.card(), "qty": qty, "line_total": money(qty * p.price.cents)})
-            subtotal += qty * p.price.cents
+            charged = self.unit_cents(code)
+            line = {**p.card(), "qty": qty, "line_total": money(qty * charged)}
+            if code in self.basket_prices:
+                line["price"] = money(charged)
+                line["price_note"] = "Charged at the original item's price (P9): the substitute costs more."
+            lines.append(line)
+            subtotal += qty * charged
         fee = 0 if subtotal >= FREE_DELIVERY_OVER_CENTS or not lines else DELIVERY_FEE_CENTS
         return {
             "lines": lines,
@@ -229,7 +243,11 @@ class Store:
             "prices_note": "Demo prices unless price_source is open_prices.",
         }
 
-    def set_qty(self, code: str, qty: int) -> Product:
+    def set_qty(self, code: str, qty: int, charge_cents: int | None = None) -> Product:
+        """Set a basket quantity. `charge_cents` overrides the per-unit price charged for the line:
+        a substitute that costs more than the original is charged at the original's price (P9).
+        The override survives quantity changes and is dropped when the line is removed.
+        """
         p = self.cat.get(code)
         if not p:
             raise StoreError(f"No product with code {code}. Search for it first.")
@@ -239,12 +257,19 @@ class Store:
             raise StoreError(f"{p.title} is out of stock. Offer a substitute with find_substitutes.")
         if qty == 0:
             self.basket.pop(code, None)
+            self.basket_prices.pop(code, None)
         else:
             self.basket[code] = qty
+            if charge_cents is not None:
+                self.basket_prices[code] = charge_cents
         return p
 
+    def unit_cents(self, code: str) -> int:
+        """What one unit of a basket line is actually charged at (P9 override, else catalogue price)."""
+        return self.basket_prices.get(code, self.cat.by_code[code].price.cents)
+
     def basket_cents(self) -> int:
-        return sum(q * self.cat.by_code[c].price.cents for c, q in self.basket.items() if c in self.cat.by_code)
+        return sum(q * self.unit_cents(c) for c, q in self.basket.items() if c in self.cat.by_code)
 
     # ---------- orders ----------
 
@@ -304,9 +329,10 @@ class Store:
         n = 1004 + sum(1 for o in self.orders.values() if o.customer_id == self.customer.id) - 3
         oid = f"T-{n}"
         picks = [(self.cat.by_code[c], q) for c, q in self.basket.items()]
-        o = self._order(oid, self.customer.id, picks, start, placed_at=self.now)
+        o = self._order(oid, self.customer.id, picks, start, placed_at=self.now, prices=dict(self.basket_prices))
         o.delivery_fee_cents = 0 if o.subtotal_cents >= FREE_DELIVERY_OVER_CENTS else DELIVERY_FEE_CENTS
         self.basket.clear()
+        self.basket_prices.clear()
         return o
 
     # ---------- confirmation gate ----------
@@ -347,3 +373,4 @@ class Store:
             ],
             "now": self.now.isoformat(),
         }
+
