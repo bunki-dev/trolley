@@ -124,3 +124,43 @@ def test_substitutes_keep_allergen_profile(s):
 def test_policy_search_returns_sections(s):
     out = call(s, "search_help", question="my delivery was late, do I get anything?")
     assert out["sections"][0]["id"] == "P3"
+
+
+def test_search_excludes_out_of_stock(s):
+    # Full Cream Milk is the fixture's designated out-of-stock product: search must not surface
+    # it as if it were buyable (it used to be returned alongside in-stock milk).
+    out = call(s, "search_products", query="milk")
+    names = [r["name"] for r in out["results"]]
+    assert "Dairy Farm Full Cream Milk 2 L" not in names
+    assert "Oaty Oat Milk Barista 1 L" in names
+    assert all(r["in_stock"] for r in out["results"])
+
+
+def test_add_to_basket_accumulates_instead_of_overwriting(s):
+    # "Add 2 more" used to call set_basket_qty with qty=2, silently resetting the basket to 2.
+    s.store.new_turn("add chips")
+    call(s, "add_to_basket", code="9300000000097", qty=2)
+    assert s.store.basket == {"9300000000097": 2}
+    out = call(s, "add_to_basket", code="9300000000097", qty=2)
+    assert s.store.basket == {"9300000000097": 4}
+    assert out["added"] == 2 and out["qty"] == 4
+
+
+def test_add_to_basket_caps_at_24_and_refuses_out_of_stock(s):
+    s.store.new_turn("add chips")
+    call(s, "add_to_basket", code="9300000000097", qty=20)
+    with pytest.raises(ToolError, match="most is 24"):
+        call(s, "add_to_basket", code="9300000000097", qty=10)
+    assert s.store.basket == {"9300000000097": 20}
+    with pytest.raises(ToolError, match="out of stock"):
+        call(s, "add_to_basket", code="9300000000042", qty=1)  # Full Cream Milk is out of stock
+    assert "9300000000042" not in s.store.basket
+
+
+def test_add_to_basket_allergen_item_needs_confirmation_on_the_next_turn(s):
+    s.store.new_turn("add the peanut butter")
+    out = call(s, "add_to_basket", code="9300000000011", qty=1)
+    assert out["needs_confirmation"] and not s.store.basket
+    s.store.new_turn("yes please, add it")
+    call(s, "confirm_action", confirmation_id=out["confirmation_id"])
+    assert s.store.basket == {"9300000000011": 1}
