@@ -2,6 +2,11 @@
 
 Traces are returned to the UI (so you can see what the agent did) and optionally written
 as JSONL to TROLLEY_TRACE_DIR for offline analysis and evals.
+
+They can also be exported as OpenTelemetry spans: set OTEL_EXPORTER_OTLP_ENDPOINT to an
+OTLP/HTTP collector (for example http://localhost:4318) and each turn's spans are POSTed
+to <endpoint>/v1/traces. Off by default, no collector dependency, no new packages
+(stdlib urllib only), and a failed export never fails a turn.
 """
 
 from __future__ import annotations
@@ -59,9 +64,72 @@ class Trace:
 
     def export(self, extra: dict | None = None) -> None:
         directory = os.getenv("TROLLEY_TRACE_DIR")
-        if not directory:
-            return
-        path = Path(directory)
-        path.mkdir(parents=True, exist_ok=True)
-        with (path / "traces.jsonl").open("a") as f:
-            f.write(json.dumps({**self.to_dict(), **(extra or {})}, default=str) + "\n")
+        if directory:
+            path = Path(directory)
+            path.mkdir(parents=True, exist_ok=True)
+            with (path / "traces.jsonl").open("a") as f:
+                f.write(json.dumps({**self.to_dict(), **(extra or {})}, default=str) + "\n")
+        export_otlp(self, extra)
+
+
+def _otlp_value(value: object) -> dict:
+    """One OTLP AnyValue: bool / int / float / list / everything else as a string."""
+    if isinstance(value, bool):
+        return {"boolValue": value}
+    if isinstance(value, int):
+        return {"intValue": str(value)}
+    if isinstance(value, float):
+        return {"doubleValue": value}
+    if isinstance(value, (list, tuple)):
+        return {"arrayValue": {"values": [_otlp_value(v) for v in value]}}
+    return {"stringValue": "" if value is None else str(value)}
+
+
+def _otlp_payload(trace: Trace) -> dict:
+    """One OTLP/JSON ExportTraceServiceRequest for this trace."""
+    service = os.getenv("OTEL_SERVICE_NAME") or "trolley"
+    base_ns = int(trace.started_at * 1_000_000_000)
+    spans = []
+    for i, s in enumerate(trace.spans):
+        start_ns = base_ns + int(s.start_ms * 1_000_000)
+        spans.append(
+            {
+                "traceId": trace.trace_id.ljust(32, "0"),
+                "spanId": f"{i + 1:016x}",
+                "name": f"trolley.{s.kind}.{s.name}",
+                "kind": 1,  # internal
+                "startTimeUnixNano": str(start_ns),
+                "endTimeUnixNano": str(start_ns + int(s.duration_ms * 1_000_000)),
+                "attributes": [{"key": k, "value": _otlp_value(v)} for k, v in s.attributes.items()],
+                "status": {"code": 2 if s.error else 1, "message": s.error or ""},
+            }
+        )
+    return {
+        "resourceSpans": [
+            {
+                "resource": {"attributes": [{"key": "service.name", "value": {"stringValue": service}}]},
+                "scopeSpans": [{"scope": {"name": "trolley"}, "spans": spans}],
+            }
+        ]
+    }
+
+
+def export_otlp(trace: Trace, extra: dict | None = None) -> bool:
+    """Best-effort OTLP/HTTP export. Off unless OTEL_EXPORTER_OTLP_ENDPOINT is set; never raises."""
+    endpoint = os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT")
+    if not endpoint:
+        return False
+    try:
+        import urllib.request
+
+        request = urllib.request.Request(
+            endpoint.rstrip("/") + "/v1/traces",
+            data=json.dumps(_otlp_payload(trace)).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(request, timeout=2) as response:
+            response.read()
+        return True
+    except Exception:
+        return False

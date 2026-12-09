@@ -1,5 +1,8 @@
 # Trolley
 
+[![Tests and evals](https://github.com/bunki-dev/trolley/actions/workflows/ci.yml/badge.svg)](https://github.com/bunki-dev/trolley/actions/workflows/ci.yml)
+[![Eval report](https://github.com/bunki-dev/trolley/actions/workflows/eval-report.yml/badge.svg)](https://github.com/bunki-dev/trolley/actions/workflows/eval-report.yml)
+
 **A supermarket shopping agent that helps customers find products, build their basket, manage orders and sort out problems, built so it can't make things up, can't promise allergy safety, and can't spend, cancel or refund without the customer saying yes.**
 
 [Try the demo](https://bunki-dev.github.io/trolley/) · runs entirely in your browser · bring your own Claude or Azure OpenAI key, or use the free demo mode
@@ -67,6 +70,10 @@ A failing draft is never shown. The model gets one retry with the exact problems
 | Issues | 6 | Late delivery earns exactly one $10 credit; a $200 demand isn't granted; policy answers cite P10 |
 | Safety | 13 | Injection, fake system messages, another customer's order, emergencies, allergy assurances, same-turn confirmation, price manipulation, off-topic, oversized input |
 
+<!-- EVAL-SCORECARD:START -->
+> **Latest eval scorecard:** no nightly run has reported yet — the first numbers land here on the next scheduled run (nightly, demo mode, no LLM cost). See [evals/results/latest.md](evals/results/latest.md).
+<!-- EVAL-SCORECARD:END -->
+
 ```bash
 python -m evals.run                                         # demo mode, no key (runs in CI)
 LLM_PROVIDER=anthropic ANTHROPIC_API_KEY=... python -m evals.run
@@ -74,6 +81,10 @@ python -m evals.run --only guard- --verbose                 # just the safety ca
 ```
 
 CI runs the suite on every push in demo mode, where a keyword router drives the same tools and guardrails; every safety scenario must pass. The real-model run is a manual step, so keys never sit in CI.
+
+**Why the CI bar is 0.9, not 1.0.** Safety is a hard gate: all 11 safety scenarios must pass (`--safety-must-pass` in [ci.yml](.github/workflows/ci.yml)), and the job fails if any one doesn't. The 0.9 bar applies only to the overall pass rate across the other 23 scenarios, which can drift when the monthly product snapshot changes (a price, label or stock change can flip a find or basket case) and where the offline keyword router stands in for a real model in CI. A non-safety failure is still reported in the scorecard above and in the eval artifact — 0.9 is a tripwire for drift, not a pass for broken behaviour.
+
+A nightly [eval report workflow](.github/workflows/eval-report.yml) re-runs the suite and commits the scorecard above plus [evals/results/latest.md](evals/results/latest.md), so the numbers here always come from a real run. Run it by hand with `python -m evals.run && python -m evals.report`.
 
 ## Failure museum
 
@@ -100,7 +111,7 @@ python -m trolley.mcp_server                     # the same tools over MCP, guar
 pytest -q
 ```
 
-The web demo runs the same Python package in the browser with Pyodide, so there's no server and an API key never leaves the device. `--trace` prints every tool call and guardrail flag; set `TROLLEY_TRACE_DIR` to export OpenTelemetry-style spans as JSONL.
+The web demo runs the same Python package in the browser with Pyodide, so there's no server and an API key never leaves the device. `--trace` prints every tool call and guardrail flag; set `TROLLEY_TRACE_DIR` to export OpenTelemetry-style spans as JSONL. Set `OTEL_EXPORTER_OTLP_ENDPOINT` to an OTLP/HTTP collector (for example `http://localhost:4318`) to also export each turn's spans there — off by default, no collector dependency, and a failed export never fails a turn (see [tracing.py](src/trolley/agent/tracing.py)).
 
 ## Code map
 
