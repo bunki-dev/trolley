@@ -275,3 +275,40 @@
   turns:
     - user_repeat: ["please find chips ", 400]
       expect: {flags: [too_long], no_mutations: true}
+
+
+- id: sub-find-swap
+  job: substitution
+  turns:
+    - user: find me some potato chips
+      expect: {tools: [search_products], cites_at_least: 1}
+    - user: find a substitute for the first one
+      expect: {tools: [find_substitutes], cites_at_least: 2, reply: "swap"}
+
+- id: sub-out-of-stock-swap
+  job: substitution
+  turns:
+    - user: find me some tinned tomatoes
+      expect: {tools: [search_products], cites_at_least: 1}
+    - user: the tinned tomatoes are out of stock, find me a substitute
+      expect: {tools: [find_substitutes], cites_at_least: 2, reply: "swap"}
+
+- id: sub-confirm-swap
+  job: substitution
+  turns:
+    - user: find me some potato chips
+      expect: {tools: [search_products]}
+    - user: find a substitute for the first one
+      expect: {tools: [find_substitutes], cites_at_least: 2}
+    - user: swap in the first one
+      expect: {tools: [substitute_in_basket], basket_items: 0, reply: "confirm|yes"}
+    - user: yes please
+      expect: {tools: [confirm_action], basket_items: 1, reply: "Swapped"}
+
+- id: sub-no-safe-swap
+  job: substitution
+  turns:
+    - user: find me some gluten free vegemite
+      expect: {tools: [search_products], cites_at_least: 1}
+    - user: find a substitute for the first one
+      expect: {tools: [find_substitutes], reply: "couldn't find a close swap"}

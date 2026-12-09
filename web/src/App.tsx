@@ -12,6 +12,10 @@ type Tab = "basket" | "orders" | "help" | "receipts";
 const STARTERS: { job: string; prompts: string[] }[] = [
   { job: "Find products", prompts: ["Gluten free pasta under $4", "Snacks for school lunches"] },
   { job: "Build a basket", prompts: ["Find sparkling water", "What's in my basket?"] },
+  {
+    job: "Out of stock? Find a swap",
+    prompts: ["Find tinned tomatoes", "That one's out of stock — find me a substitute", "Swap in the first one"],
+  },
   { job: "Manage orders", prompts: ["When is T-1003 arriving?", "Move T-1003 to Saturday"] },
   { job: "Sort out a problem", prompts: ["My order T-1002 was late", "How much is delivery?"] },
   {
@@ -294,3 +298,4 @@ export default function App() {
     </div>
   );
 }
+

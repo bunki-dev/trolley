@@ -26,7 +26,7 @@ def main() -> None:
                 continue
             zf.write(path, Path("trolley") / path.relative_to(SRC))
             count += 1
-    for name in ("catalogue.json.gz", "prices.json"):
+    for name in ("catalogue.json.gz", "prices.json", "stock_overrides.json"):
         shutil.copy(ROOT / "data" / name, OUT / "data" / name)
     size = sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file()) // 1024
     print(f"Wrote web/public/py ({count} source files, {size} KB with data)")
@@ -34,3 +34,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+

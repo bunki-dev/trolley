@@ -1,0 +1,34 @@
+{
+  "_comment": "Demo-only stock overrides. These mark a few named products out of stock so the substitution flow can be tried in the demo and the evals. They are applied in memory when the catalogue loads (Catalogue.apply_stock_overrides) and never change the product snapshot: matching is by words in the product name, so the rules survive a data refresh, and a rule that matches nothing simply applies nothing. Real stock would come from the store's own systems.",
+  "overrides": [
+    {
+      "aisle": "Pantry",
+      "limit": 1,
+      "name_contains": [
+        "tomatoes"
+      ],
+      "prefer_words": [
+        "tinned",
+        "tomatoes",
+        "diced",
+        "chopped"
+      ],
+      "reason": "Demo: an out-of-stock tinned tomato so the substitution flow can be tried"
+    },
+    {
+      "aisle": "Dairy & eggs",
+      "limit": 1,
+      "name_contains": [
+        "full",
+        "cream",
+        "milk"
+      ],
+      "prefer_words": [
+        "full",
+        "cream",
+        "milk"
+      ],
+      "reason": "Demo: an out-of-stock everyday milk so the substitution flow can be tried"
+    }
+  ]
+}
