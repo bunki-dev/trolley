@@ -141,6 +141,17 @@ export default function App() {
       </header>
 
       <main className="chat" aria-busy={busy}>
+        {boot === "ready" && meta.mode === "instant" && (
+          <p className="demo-banner">
+            <strong>Instant demo.</strong> The full Python agent didn&rsquo;t load in this browser, so this is the
+            deterministic demo over 35 real products — same tools, basket, orders and guardrails, smaller shelf, no
+            download.{" "}
+            <button className="linkish" onClick={() => window.location.reload()}>
+              Retry the full agent
+            </button>{" "}
+            · <a href="https://github.com/bunki-dev/trolley">How it works</a>
+          </p>
+        )}
         <div className="log" aria-live="polite">
           {turns.length === 0 && (
             <section className="intro">

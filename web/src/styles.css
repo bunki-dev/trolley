@@ -1078,3 +1078,43 @@ details summary {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------- instant-demo banner ---------- */
+
+.demo-banner {
+  margin: 0;
+  padding: 10px clamp(16px, 4vw, 48px);
+  background: var(--ticket);
+  color: var(--ticket-ink);
+  font-size: 0.9rem;
+  border-bottom: 2px solid var(--ink);
+}
+
+.demo-banner .linkish {
+  color: inherit;
+}
+
+/* ---------- static fallback (index.html, replaced when the app mounts) ---------- */
+
+.static-fallback {
+  max-width: 68ch;
+  margin: 0 auto;
+  padding: 48px clamp(16px, 4vw, 48px);
+}
+
+.static-fallback h1 {
+  margin: 0 0 12px;
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  line-height: 1;
+  font-weight: 900;
+  font-variation-settings: "wdth" 62;
+}
+
+.static-fallback h2 {
+  margin-top: 28px;
+  font-size: 1.25rem;
+}
+
+.static-fallback li {
+  margin-bottom: 6px;
+}
