@@ -27,6 +27,7 @@ in tools.py); if the swap costs more, they pay the original item's price (policy
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 from .catalogue import ALLERGENS, Product
@@ -98,24 +99,33 @@ class SubstitutionResult:
         parts = [f"{self.rejected[k]} {REJECTION_EXPLAINED[k]}" for k in REJECTION_ORDER if self.rejected.get(k)]
         if not parts:
             return "Nothing else in the catalogue is close enough to be a swap."
-        if len(parts) == 1:
-            joined = parts[0]
-        else:
-            joined = ", ".join(parts[:-1]) + f" and {parts[-1]}"
+        joined = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + f" and {parts[-1]}"
         return f"No safe substitute found: {joined}."
 
 
+# Words that say nothing about what a product is, so sharing them doesn't make two products alike.
+FILLER = {"and", "with", "the", "for", "australian", "grown", "made", "style", "classic", "original", "pack"}
+
+
+def _kind_words(name: str) -> set[str]:
+    """Meaningful words in a product name, singular: "Diced Tomatoes 410g" -> {"diced", "tomatoe"}.
+    Sizes, numbers and filler are dropped, so tinned peaches don't match tinned tomatoes on "410g"."""
+    return {w.removesuffix("s") for w in re.findall(r"[a-z]{3,}", name.lower()) if w not in FILLER}
+
+
 def _raw_overlap(original: Product, candidate: Product) -> float:
-    """Shared name words plus shared categories: the similarity gate, as used by find_substitutes."""
-    name_words = set(original.name.lower().split())
-    overlap = len(name_words & set(candidate.name.lower().split()))
-    return overlap + len(set(original.categories) & set(candidate.categories)) / 3
+    """The similarity gate: shared meaningful name words, plus one for sharing one of the original's two
+    most specific categories (Open Food Facts lists categories general to specific). Broad shared
+    categories such as "canned foods" don't count on their own."""
+    words = len(_kind_words(original.name) & _kind_words(candidate.name))
+    specific = bool(set(original.categories[-2:]) & set(candidate.categories))
+    return words + specific
 
 
 def _similarity(original: Product, candidate: Product) -> float:
     """0-1: how much of the original's name and categories the candidate shares."""
-    orig_words = set(original.name.lower().split())
-    name = len(orig_words & set(candidate.name.lower().split())) / max(1, len(orig_words))
+    orig_words = _kind_words(original.name)
+    name = len(orig_words & _kind_words(candidate.name)) / max(1, len(orig_words))
     orig_cats = set(original.categories)
     cats = len(orig_cats & set(candidate.categories)) / max(1, len(orig_cats))
     return 0.7 * name + 0.3 * cats

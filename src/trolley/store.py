@@ -373,4 +373,3 @@ class Store:
             ],
             "now": self.now.isoformat(),
         }
-

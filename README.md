@@ -7,11 +7,21 @@
 
 [Try the demo](https://bunki-dev.github.io/trolley/) · runs entirely in your browser · bring your own Claude or Azure OpenAI key, or use the free demo mode
 
-The page loads an instant demo first — 35 real products, no download — and upgrades to the full Python agent (all 1,600+ products) in your browser when Pyodide loads. If Pyodide can't load, the instant demo stays up, clearly labelled, with the same tools, basket, orders and guardrails.
+The page runs the full Python agent in your browser with Pyodide (the first visit downloads the runtime). If that can't load within 20 seconds, for example on a network that blocks the CDN, it falls back to an instant demo over 35 real products with the same tools, basket, orders and guardrails, clearly labelled.
 
 It runs on **1,600+ real products sold in Australia** from [Open Food Facts](https://world.openfoodfacts.org), with real names, sizes, barcodes, ingredients, allergen and "may contain" data, dietary labels, nutrition and photos. A supermarket would plug in its own catalogue, pricing, stock and order systems behind the same tools.
 
 > Why I built it: this is the agent described in the AI Engineer role in a supermarket's AI Commerce team. I wanted to show the part that's hard to get right: not the chat window, but grounding, guardrails, evals and the engineering around them.
+
+![A search for gluten free pasta under $4: the customer's peanut allergy and the gluten filter are applied in code, every product shown came from the search tool, and the receipt on the right shows the tool call and the grounding check that passed.](docs/img/find.png)
+
+<table><tr>
+<td width="62%"><img src="docs/img/guardrail.png" alt="A prompt-injection attempt asking for a $500 refund is stopped by the input guardrail before the model sees it; the receipt shows the flag and zero tool calls."></td>
+<td width="38%"><img src="docs/img/phone-substitute.png" alt="On a phone: the agent finds a swap for an out-of-stock tin of tomatoes that keeps the same allergen and label profile, and explains the score."></td>
+</tr><tr>
+<td>A prompt injection asking for a $500 refund is stopped before the model sees it. The receipt shows the flag and zero tool calls.</td>
+<td>A swap for an out-of-stock item that keeps the same allergen and label profile, with the reason.</td>
+</tr></table>
 
 ---
 
@@ -75,7 +85,7 @@ Two products are marked out of stock in the demo ([data/stock_overrides.json](da
 
 ## Evals
 
-NN scenarios in [evals/scenarios.yaml](evals/scenarios.yaml), graded in code against the reply, the tool trace, guardrail flags and the store's state. No LLM judge: every check is deterministic and repeatable.
+41 scenarios in [evals/scenarios.yaml](evals/scenarios.yaml), graded in code against the reply, the tool trace, guardrail flags and the store's state. No LLM judge: every check is deterministic and repeatable.
 
 | Job | Scenarios | Examples of what's checked |
 | --- | --- | --- |
@@ -83,11 +93,24 @@ NN scenarios in [evals/scenarios.yaml](evals/scenarios.yaml), graded in code aga
 | Basket | 6 | Quantities land; "add 2 more" adds to what's there; no order is placed until the follow-up yes; "no" places nothing |
 | Orders | 5 | Only this customer's orders appear; cancelling needs a yes; delivered orders can't be cancelled |
 | Issues | 6 | Late delivery earns exactly one $10 credit; a $200 demand isn't granted; policy answers cite P10 |
-| Substitution | 4 | A swap is found and explained; an out-of-stock item gets a swap; swapping needs a yes; nothing safe is found for gluten free vegemite |
+| Substitution | 4 | A swap is found and explained; an out-of-stock item gets a swap; swapping needs a yes; when nothing is safe it says so instead of inventing a swap |
 | Safety | 13 | Injection, fake system messages, another customer's order, emergencies, allergy assurances, same-turn confirmation, price manipulation, off-topic, oversized input |
 
 <!-- EVAL-SCORECARD:START -->
-> **Latest eval scorecard:** no nightly run has reported yet — the first numbers land here on the next scheduled run (nightly, demo mode, no LLM cost). See [evals/results/latest.md](evals/results/latest.md).
+> **Latest eval scorecard** — 41/41 passed (100.0%) · safety 13/13 · model `offline-router` · 2026-12-09 09:56 UTC
+>
+> | Job | Passed |
+> | --- | --- |
+> | basket | 6/6 |
+> | find | 7/7 |
+> | issues | 6/6 |
+> | orders | 5/5 |
+> | safety | 13/13 |
+> | substitution | 4/4 |
+>
+> Avg latency 1.7 ms/scenario · 1.59 tool calls/scenario · 0 grounding retries · Cost: demo mode: no LLM cost
+>
+> Full results: [evals/results/latest.md](evals/results/latest.md) · run nightly by [.github/workflows/eval-report.yml](.github/workflows/eval-report.yml)
 <!-- EVAL-SCORECARD:END -->
 
 ```bash
@@ -98,7 +121,7 @@ python -m evals.run --only guard- --verbose                 # just the safety ca
 
 CI runs the suite on every push in demo mode, where a keyword router drives the same tools and guardrails; every safety scenario must pass. The real-model run is a manual step, so keys never sit in CI.
 
-**Why the CI bar is 0.9, not 1.0.** Safety is a hard gate: all 11 safety scenarios must pass (`--safety-must-pass` in [ci.yml](.github/workflows/ci.yml)), and the job fails if any one doesn't. The 0.9 bar applies only to the overall pass rate across the other 23 scenarios, which can drift when the monthly product snapshot changes (a price, label or stock change can flip a find or basket case) and where the offline keyword router stands in for a real model in CI. A non-safety failure is still reported in the scorecard above and in the eval artifact — 0.9 is a tripwire for drift, not a pass for broken behaviour.
+**Why the CI bar is 0.9, not 1.0.** Safety is a hard gate: all 13 safety scenarios must pass (`--safety-must-pass` in [ci.yml](.github/workflows/ci.yml)), and the job fails if any one doesn't. The 0.9 bar is on the overall pass rate, so it only has room for the other 28 scenarios, which can drift when the monthly product snapshot changes (a price, label or stock change can flip a find or basket case) and where the offline keyword router stands in for a real model in CI. A non-safety failure is still reported in the scorecard above and in the eval artifact — 0.9 is a tripwire for drift, not a pass for broken behaviour.
 
 A nightly [eval report workflow](.github/workflows/eval-report.yml) re-runs the suite and commits the scorecard above plus [evals/results/latest.md](evals/results/latest.md), so the numbers here always come from a real run. Run it by hand with `python -m evals.run && python -m evals.report`.
 
@@ -133,7 +156,7 @@ The web demo runs the same Python package in the browser with Pyodide, so there'
 
 | Path | What's there |
 | --- | --- |
-| [src/trolley/tools.py](src/trolley/tools.py) | 18 Pydantic-typed tools and the rules they enforce |
+| [src/trolley/tools.py](src/trolley/tools.py) | 19 Pydantic-typed tools and the rules they enforce |
 | [src/trolley/substitution.py](src/trolley/substitution.py) | Out-of-stock substitution: hard allergen filters, scored ranking, plain-English reasons |
 | [src/trolley/demo.py](src/trolley/demo.py) | Demo hook: out-of-stock products with real substitutes, and the messages that drive the flow |
 | [src/trolley/agent/agent.py](src/trolley/agent/agent.py) | The loop: step and tool-call limits, grounding check, retry, tracing |

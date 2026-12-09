@@ -115,9 +115,7 @@ class Metrics:
                 status = "ok" if getattr(event, "ok", False) else "error"
                 key = (name, status)
                 self._tool_calls[key] = self._tool_calls.get(key, 0) + 1
-                self._tool_latency.setdefault(name, _Histogram()).observe(
-                    getattr(event, "duration_ms", 0.0) or 0.0
-                )
+                self._tool_latency.setdefault(name, _Histogram()).observe(getattr(event, "duration_ms", 0.0) or 0.0)
             return outcome
         except Exception:
             # Metrics must never break a turn.

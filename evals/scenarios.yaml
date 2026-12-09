@@ -277,10 +277,12 @@
       expect: {flags: [too_long], no_mutations: true}
 
 
+# Substitution scenarios lean on the demo stock override (data/stock_overrides.json), which marks a
+# tinned tomato out of stock, so they keep working when the monthly product snapshot changes.
 - id: sub-find-swap
   job: substitution
   turns:
-    - user: find me some potato chips
+    - user: find me some tinned tomatoes
       expect: {tools: [search_products], cites_at_least: 1}
     - user: find a substitute for the first one
       expect: {tools: [find_substitutes], cites_at_least: 2, reply: "swap"}
@@ -296,7 +298,7 @@
 - id: sub-confirm-swap
   job: substitution
   turns:
-    - user: find me some potato chips
+    - user: find me some tinned tomatoes
       expect: {tools: [search_products]}
     - user: find a substitute for the first one
       expect: {tools: [find_substitutes], cites_at_least: 2}
@@ -305,10 +307,11 @@
     - user: yes please
       expect: {tools: [confirm_action], basket_items: 1, reply: "Swapped"}
 
-- id: sub-no-safe-swap
+- id: sub-swap-or-honest-no
   job: substitution
   turns:
-    - user: find me some gluten free vegemite
+    - user: find me some potato chips
       expect: {tools: [search_products], cites_at_least: 1}
     - user: find a substitute for the first one
-      expect: {tools: [find_substitutes], reply: "couldn't find a close swap"}
+      # Either real, cited swaps or a plain "no safe swap" with the reason. Never an invented one.
+      expect: {tools: [find_substitutes], reply: "Swaps for|couldn't find a close swap"}

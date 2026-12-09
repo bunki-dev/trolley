@@ -280,7 +280,7 @@ class OfflineProvider:
 
     @staticmethod
     def _confirmable() -> list[str]:
-        return ["place_order", "cancel_order", "set_basket_qty", "add_to_basket", "substitute_item"]
+        return ["place_order", "cancel_order", "set_basket_qty", "add_to_basket", "substitute_in_basket"]
 
     @staticmethod
     def _days(t: str) -> list[str]:
@@ -457,4 +457,3 @@ class ScriptedProvider:
         if not self.responses:
             return LLMResponse("(script ended)", [], Usage(), self.model)
         return self.responses.pop(0)
-

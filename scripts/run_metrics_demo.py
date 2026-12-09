@@ -133,8 +133,7 @@ def render_report(metrics: Metrics, rows: list[dict], otlp_exported: bool) -> st
         f"errors: {s['tool_errors']}",
         f"- Tokens: input {s['tokens'].get('input', 0)}, output {s['tokens'].get('output', 0)}",
         f"- Guardrail flags: {s['guardrail_flags'] or 'none'}",
-        f"- Turn latency: {s['turn_latency_ms']['count']} turns, "
-        f"sum {s['turn_latency_ms']['sum']} ms",
+        f"- Turn latency: {s['turn_latency_ms']['count']} turns, sum {s['turn_latency_ms']['sum']} ms",
         "",
         "## OTLP export",
         "",

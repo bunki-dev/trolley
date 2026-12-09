@@ -1,3 +1,4 @@
+import { hideBroken } from "../runtime/images";
 import { useState } from "react";
 import type { Card } from "../types";
 
@@ -26,7 +27,7 @@ export function Ticket({ card, onAdd, onConfirm }: Props) {
   return (
     <article className="ticket" aria-label={card.name}>
       <div className="ticket-top">
-        {card.image ? <img src={card.image} alt="" loading="lazy" /> : <span className="ticket-noimg" aria-hidden />}
+        {card.image ? <img src={card.image} alt="" loading="lazy" onError={hideBroken} /> : <span className="ticket-noimg" aria-hidden />}
         <h3>{card.name}</h3>
       </div>
       <div className="ticket-price">

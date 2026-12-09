@@ -36,15 +36,18 @@ async function boot(): Promise<Pyodide> {
   progress("Loading libraries");
   await py.loadPackage(["pydantic"]);
   progress("Loading the agent and products");
-  const [bundle, catalogue, prices] = await Promise.all([
+  const [bundle, catalogue, prices, overrides] = await Promise.all([
     fetchBytes("py/trolley.zip"),
     fetchBytes("py/data/catalogue.json.gz"),
     fetchBytes("py/data/prices.json"),
+    // Demo-only stock overrides (a few products marked out of stock so substitutions can be tried).
+    fetchBytes("py/data/stock_overrides.json").catch(() => null),
   ]);
   py.unpackArchive(bundle.buffer as ArrayBuffer, "zip", { extractDir: "/home/pyodide/app" });
   py.FS.mkdirTree("/home/pyodide/data");
   py.FS.writeFile("/home/pyodide/data/catalogue.json.gz", catalogue);
   py.FS.writeFile("/home/pyodide/data/prices.json", prices);
+  if (overrides) py.FS.writeFile("/home/pyodide/data/stock_overrides.json", overrides);
   py.runPython("import sys; sys.path.insert(0, '/home/pyodide/app'); import trolley.browser as tb");
   return py;
 }

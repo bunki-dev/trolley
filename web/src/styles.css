@@ -1118,3 +1118,8 @@ details summary {
 .static-fallback li {
   margin-bottom: 6px;
 }
+
+/* A product photo that couldn't load shows the same stripes as a product with no photo. */
+img.img-missing {
+  background: repeating-linear-gradient(45deg, var(--rule) 0 2px, transparent 2px 7px);
+}

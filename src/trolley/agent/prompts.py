@@ -39,4 +39,3 @@ RETRY_NOTE = (
     "[Automatic reply check] Your last reply broke a grounding rule and was not shown to the customer:\n{problems}\n"
     "Rewrite the reply using only facts from the tool results above (call another tool if you need to)."
 )
-

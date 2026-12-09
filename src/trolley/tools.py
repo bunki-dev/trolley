@@ -623,4 +623,3 @@ TOOLS: list[Tool] = [
     ),
 ]
 TOOLS_BY_NAME = {t.name: t for t in TOOLS}
-

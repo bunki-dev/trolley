@@ -403,4 +403,3 @@ def load() -> Catalogue:
 
 def words(text: str) -> list[str]:
     return _WORD.findall(text.lower())
-

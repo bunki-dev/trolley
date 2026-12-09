@@ -90,12 +90,8 @@ def test_allergen_incompatible_candidates_rejected():
         traces=["peanuts"],
         categories=("pastas",),
     )
-    safe = prod(
-        "2005", "Gluten Free Penne", brand="Other", cents=410, labels=["gluten free"], categories=("pastas",)
-    )
-    result = rank_substitutes(
-        original, [original, regular, unlabelled, risky, safe], customer_allergens=["peanuts"]
-    )
+    safe = prod("2005", "Gluten Free Penne", brand="Other", cents=410, labels=["gluten free"], categories=("pastas",))
+    result = rank_substitutes(original, [original, regular, unlabelled, risky, safe], customer_allergens=["peanuts"])
     assert [r.product.code for r in result.ranked] == ["2005"]
     assert result.rejected == {"allergen_profile": 1, "labels": 1, "customer_allergen": 1}
     assert rejection_reason(original, regular, customer_allergens=["peanuts"])[0] == "allergen_profile"
@@ -132,13 +128,21 @@ def test_cheaper_vs_closer_tradeoff_is_explained():
     assert "100 g smaller" in result.ranked[1].why
 
 
-def test_fixture_peanut_butter_has_no_safe_substitute(s):
-    # Every same-aisle product is either too different or may contain peanuts.
+def test_peanut_butter_swaps_to_a_peanut_free_spread(s):
+    out = call(s, "find_substitutes", code="9300000000011")
+    assert [x["code"] for x in out["substitutes"]] == ["9300000000035"]  # sunflower seed spread
+    assert "peanut" not in out["substitutes"][0]["allergens"] + out["substitutes"][0]["may_contain"]
+
+
+def test_no_safe_substitute_says_why(s):
+    # With the only safe spread out of stock, every same-aisle product is unsafe or too different.
+    s.store.cat.by_code["9300000000035"].in_stock = False
     out = call(s, "find_substitutes", code="9300000000011")
     assert out["substitutes"] == [] and out["no_safe_substitute"] is True
     assert out["why_none"].startswith("No safe substitute found:")
     assert "allergy list" in out["why_none"]
-    assert out["next_steps"] and sum(out["rejected"].values()) == 5
+    # Every other product is accounted for exactly once.
+    assert out["next_steps"] and sum(out["rejected"].values()) == len(s.store.cat.products) - 1
 
 
 def test_out_of_stock_add_points_to_substitutes(s):
@@ -214,9 +218,7 @@ def test_swap_for_item_not_in_basket():
 
 
 def test_stock_overrides_and_demo_hook(catalogue):
-    applied = catalogue.apply_stock_overrides(
-        [{"name_contains": ["potato", "chips"], "limit": 1, "reason": "demo"}]
-    )
+    applied = catalogue.apply_stock_overrides([{"name_contains": ["potato", "chips"], "limit": 1, "reason": "demo"}])
     assert len(applied) == 1
     assert catalogue.by_code[applied[0]].in_stock is False
     assert catalogue.stock_overrides[applied[0]] == "demo"

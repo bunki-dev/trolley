@@ -1,3 +1,4 @@
+import { hideBroken } from "../runtime/images";
 import type { AppState, Span, Turn } from "../types";
 
 const money = (s: string) => Number(s.replace(/[^0-9.]/g, ""));
@@ -26,7 +27,7 @@ export function BasketPanel({
       <ul className="lines">
         {b.lines.map((l) => (
           <li key={l.code}>
-            {l.image ? <img src={l.image} alt="" /> : <span className="thumb" aria-hidden />}
+            {l.image ? <img src={l.image} alt="" loading="lazy" onError={hideBroken} /> : <span className="thumb" aria-hidden />}
             <div>
               <p className="name">{l.name}</p>
               <p className="muted">
