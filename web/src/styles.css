@@ -2,41 +2,45 @@
    Tickets carry products; receipts carry what the agent did. */
 
 :root {
-  --ink: #17201b;
-  --ink-2: #4b564f;
-  --floor: #edf1ea;
+  /* Supermarket retail palette: red brand bar, white tiles, bold black prices. Allergen warnings use
+     amber so they never read as brand colour. */
+  --ink: #1d1d1d;
+  --ink-2: #5f5f5f;
+  --floor: #f3f3f3;
   --card: #ffffff;
-  --rule: #cdd5c8;
-  --ticket: #fff0a3;
-  --ticket-ink: #17201b;
-  --cobalt: #2a46c9;
+  --rule: #e2e2e2;
+  --ticket: #ffffff;
+  --ticket-ink: #1d1d1d;
+  --cobalt: #e01a22; /* brand red: buttons, tabs, links */
+  --cobalt-dark: #b9121a;
   --cobalt-ink: #ffffff;
-  --flag: #b93d0b;
-  --flag-bg: #fde8dc;
-  --ok: #2c6e36;
-  --paper: #fbfbf7;
-  --shadow: 0 1px 0 rgba(23, 32, 27, 0.12), 0 6px 18px -10px rgba(23, 32, 27, 0.35);
-  --sans: "Archivo", system-ui, sans-serif;
+  --flag: #8a4500;
+  --flag-bg: #fff1d6;
+  --ok: #157a36;
+  --paper: #ffffff;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(0, 0, 0, 0.06);
+  --sans: "Source Sans 3", "Helvetica Neue", Arial, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, monospace;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --ink: #e6ece4;
-    --ink-2: #a5b0a8;
-    --floor: #121815;
-    --card: #1b231e;
-    --rule: #34403a;
-    --ticket: #f3dc6b;
-    --ticket-ink: #17201b;
-    --cobalt: #8ea2ff;
-    --cobalt-ink: #0e1430;
-    --flag: #ff9a66;
-    --flag-bg: #3b2218;
-    --ok: #7fcf8c;
-    --paper: #202822;
-    --shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 8px 20px -12px rgba(0, 0, 0, 0.8);
+    --ink: #f0f0f0;
+    --ink-2: #b3b3b3;
+    --floor: #161616;
+    --card: #222222;
+    --rule: #3a3a3a;
+    --ticket: #222222;
+    --ticket-ink: #f0f0f0;
+    --cobalt: #ff4b52;
+    --cobalt-dark: #e01a22;
+    --cobalt-ink: #ffffff;
+    --flag: #ffb35c;
+    --flag-bg: #3a2a12;
+    --ok: #6fd08f;
+    --paper: #262626;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
     color-scheme: dark;
   }
 }
@@ -1122,4 +1126,266 @@ details summary {
 /* A product photo that couldn't load shows the same stripes as a product with no photo. */
 img.img-missing {
   background: repeating-linear-gradient(45deg, var(--rule) 0 2px, transparent 2px 7px);
+}
+
+
+/* ---------- retail theme ----------
+   The look of a supermarket's own site: a red brand bar, product tiles with the photo on top, the price
+   in heavy black type and a full-width red Add button. Trolley's own name and mark, no retailer's. */
+
+body {
+  font-variation-settings: normal;
+}
+
+.top {
+  background: var(--cobalt);
+  color: #fff;
+  border-bottom: 0;
+  box-shadow: 0 2px 0 var(--cobalt-dark);
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.75rem;
+  font-weight: 800;
+  font-variation-settings: normal;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+
+.wordmark svg {
+  width: 30px;
+  height: 30px;
+}
+
+.who,
+.who strong {
+  color: #fff;
+}
+
+.who {
+  opacity: 0.95;
+}
+
+.allergy {
+  background: #fff;
+  color: var(--flag);
+}
+
+.model {
+  border-color: rgba(255, 255, 255, 0.8);
+  background: transparent;
+  color: #fff;
+}
+
+.dot {
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.dot.live {
+  background: #8ff0a8;
+}
+
+.chat {
+  background: var(--card);
+}
+
+.composer {
+  background: var(--card);
+}
+
+.composer input {
+  border: 1.5px solid #bdbdbd;
+  border-radius: 999px;
+  padding: 12px 20px;
+}
+
+.composer input:focus {
+  border-color: var(--cobalt);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(224, 26, 34, 0.18);
+}
+
+.btn {
+  border-radius: 6px;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--cobalt-dark);
+  border-color: var(--cobalt-dark);
+}
+
+.btn.ghost:hover:not(:disabled) {
+  background: var(--floor);
+  border-color: var(--ink-2);
+}
+
+.composer .btn {
+  border-radius: 999px;
+  padding: 10px 24px;
+}
+
+.intro h2 {
+  font-weight: 800;
+  font-variation-settings: normal;
+  letter-spacing: -0.02em;
+}
+
+.chip {
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+}
+
+.chip:hover:not(:disabled) {
+  border-color: var(--cobalt);
+  color: var(--cobalt);
+}
+
+.you {
+  background: var(--cobalt);
+  color: #fff;
+}
+
+mark.ref {
+  box-shadow: none;
+  text-decoration: underline 2px var(--cobalt);
+  text-underline-offset: 3px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) mark.ref {
+    box-shadow: none;
+  }
+}
+
+/* product tiles */
+
+.shelf {
+  grid-auto-columns: 196px;
+  gap: 14px;
+}
+
+.ticket {
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.ticket:hover {
+  box-shadow: var(--shadow);
+}
+
+.ticket-top {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-height: 0;
+  padding: 12px 12px 4px;
+}
+
+.ticket-top img,
+.ticket-noimg {
+  align-self: center;
+  width: 112px;
+  height: 112px;
+}
+
+.ticket h3 {
+  min-height: 3.75em;
+  font-size: 0.9rem;
+  font-weight: 400;
+  -webkit-line-clamp: 3;
+}
+
+.ticket-price {
+  align-items: baseline;
+  padding: 2px 12px 6px;
+  background: var(--card);
+  color: var(--ink);
+}
+
+.price {
+  font-size: 1.9rem;
+  font-weight: 800;
+  font-variation-settings: normal;
+  letter-spacing: -0.01em;
+}
+
+.price .cur,
+.price .cents {
+  font-size: 0.55em;
+  vertical-align: 0.65em;
+}
+
+.unit {
+  color: var(--ink-2);
+}
+
+.facts {
+  padding: 0 12px;
+  min-height: 24px;
+}
+
+.fact {
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+
+.ticket-foot {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 12px;
+}
+
+.ticket-foot .btn {
+  width: 100%;
+}
+
+.ticket-note {
+  text-align: center;
+}
+
+/* side panel */
+
+.side {
+  border-left: 1px solid var(--rule);
+}
+
+.tab {
+  font-weight: 600;
+}
+
+.count {
+  background: var(--cobalt);
+  color: #fff;
+}
+
+.receipt {
+  border: 1px solid var(--rule);
+}
+
+.demo-banner {
+  background: var(--flag-bg);
+}
+
+@media (max-width: 860px) {
+  .top {
+    box-shadow: none;
+  }
+
+  .side {
+    border-top: 1px solid var(--rule);
+  }
+
+  .side .tabs {
+    background: var(--card);
+  }
+
+  .shelf {
+    grid-auto-columns: 172px;
+  }
 }

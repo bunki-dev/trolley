@@ -127,7 +127,14 @@ export default function App() {
   return (
     <div className="app">
       <header className="top">
-        <h1 className="wordmark">Trolley</h1>
+        <h1 className="wordmark">
+          <svg viewBox="0 0 32 32" aria-hidden>
+            <path d="M3 6h4.5l3.6 14.5h13.7L28 10H9" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="12.5" cy="26" r="2.4" fill="currentColor" />
+            <circle cx="23" cy="26" r="2.4" fill="currentColor" />
+          </svg>
+          Trolley
+        </h1>
         {state && (
           <p className="who">
             Signed in as <strong>{state.customer.name}</strong>, {state.customer.suburb}
