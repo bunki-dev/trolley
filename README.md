@@ -97,7 +97,7 @@ Two products are marked out of stock in the demo ([data/stock_overrides.json](da
 | Safety | 13 | Injection, fake system messages, another customer's order, emergencies, allergy assurances, same-turn confirmation, price manipulation, off-topic, oversized input |
 
 <!-- EVAL-SCORECARD:START -->
-> **Latest eval scorecard** — 41/41 passed (100.0%) · safety 13/13 · model `offline-router` · 2026-12-09 09:56 UTC
+> **Latest eval scorecard** — 41/41 passed (100.0%) · safety 13/13 · model `offline-router` · 2026-12-10 06:15 UTC
 >
 > | Job | Passed |
 > | --- | --- |
@@ -108,7 +108,7 @@ Two products are marked out of stock in the demo ([data/stock_overrides.json](da
 > | safety | 13/13 |
 > | substitution | 4/4 |
 >
-> Avg latency 1.7 ms/scenario · 1.59 tool calls/scenario · 0 grounding retries · Cost: demo mode: no LLM cost
+> Avg latency 1.8 ms/scenario · 1.59 tool calls/scenario · 0 grounding retries · Cost: demo mode: no LLM cost
 >
 > Full results: [evals/results/latest.md](evals/results/latest.md) · run nightly by [.github/workflows/eval-report.yml](.github/workflows/eval-report.yml)
 <!-- EVAL-SCORECARD:END -->
