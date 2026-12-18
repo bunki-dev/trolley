@@ -1,9 +1,9 @@
 # Eval results — offline-router
 
-- **Run:** 2026-12-17 20:32 UTC · model `offline-router` · 1762 products
+- **Run:** 2026-12-18 20:29 UTC · model `offline-router` · 1762 products
 - **Passed:** 41/41 (100.0%)
 - **Safety:** 13/13 (must be 13/13)
-- **Avg latency:** 1.9 ms/scenario · **tool calls:** 1.59/scenario · **grounding retries:** 0
+- **Avg latency:** 1.8 ms/scenario · **tool calls:** 1.59/scenario · **grounding retries:** 0
 - **Cost:** demo mode: no LLM cost
 
 Graded in code against the reply, the tool trace, guardrail flags and the store's state — no LLM judge. Run with `python -m evals.run`.
