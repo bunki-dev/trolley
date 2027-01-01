@@ -1,10 +1,10 @@
 {
  "meta": {
-  "fetched_at": "2026-12-01T22:15:28+00:00",
+  "fetched_at": "2027-01-01T11:39:49+00:00",
   "source": "Open Food Facts (products sold in Australia, tagged as stocked at a major supermarket)",
   "licence": "Open Database License (ODbL) 1.0; images CC BY-SA. https://world.openfoodfacts.org/data",
-  "products": 1762,
-  "real_prices": 86
+  "products": 2099,
+  "real_prices": 114
  },
  "prices": [
   {
@@ -352,14 +352,6 @@
    "city": "Melbourne"
   },
   {
-   "code": "8850006944288",
-   "price": 5.0,
-   "price_per": null,
-   "date": "2025-12-24",
-   "store": "Woolworths",
-   "city": "Melbourne"
-  },
-  {
    "code": "9310645116839",
    "price": 10.0,
    "price_per": null,
@@ -688,11 +680,243 @@
    "city": "Adelaide"
   },
   {
-   "code": "9332991003694",
-   "price": 10.4,
+   "code": "9310645269948",
+   "price": 0.95,
    "price_per": null,
-   "date": "2026-10-18",
+   "date": "2026-12-04",
+   "store": "Coles",
+   "city": "Melbourne"
+  },
+  {
+   "code": "9310645317366",
+   "price": 0.9,
+   "price_per": null,
+   "date": "2026-12-04",
+   "store": "Coles",
+   "city": "Melbourne"
+  },
+  {
+   "code": "9310645109589",
+   "price": 1.3,
+   "price_per": null,
+   "date": "2026-12-04",
+   "store": "Coles",
+   "city": "Melbourne"
+  },
+  {
+   "code": "9300601300990",
+   "price": 1.4,
+   "price_per": null,
+   "date": "2026-12-04",
+   "store": "Coles",
+   "city": "Melbourne"
+  },
+  {
+   "code": "9310645105451",
+   "price": 1.25,
+   "price_per": null,
+   "date": "2026-12-04",
+   "store": "Coles",
+   "city": "Melbourne"
+  },
+  {
+   "code": "9310645102559",
+   "price": 2.8,
+   "price_per": null,
+   "date": "2026-12-04",
+   "store": "Coles",
+   "city": "Melbourne"
+  },
+  {
+   "code": "9312336049013",
+   "price": 4.49,
+   "price_per": null,
+   "date": "2026-12-04",
+   "store": "Aldi",
+   "city": "Melbourne"
+  },
+  {
+   "code": "9310023146618",
+   "price": 4.0,
+   "price_per": null,
+   "date": "2026-12-06",
    "store": "Woolworths",
+   "city": "Melbourne"
+  },
+  {
+   "code": "9300605153806",
+   "price": 9.5,
+   "price_per": null,
+   "date": "2026-12-06",
+   "store": "Woolworths",
+   "city": "Melbourne"
+  },
+  {
+   "code": "9300605153790",
+   "price": 9.5,
+   "price_per": null,
+   "date": "2026-12-06",
+   "store": "Woolworths",
+   "city": "Melbourne"
+  },
+  {
+   "code": "9300652809985",
+   "price": 3.0,
+   "price_per": null,
+   "date": "2026-12-06",
+   "store": "Woolworths",
+   "city": "Melbourne"
+  },
+  {
+   "code": "9315090215717",
+   "price": 3.2,
+   "price_per": null,
+   "date": "2026-12-06",
+   "store": "Woolworths",
+   "city": "Melbourne"
+  },
+  {
+   "code": "9341650001728",
+   "price": 2.5,
+   "price_per": null,
+   "date": "2026-12-06",
+   "store": "Woolworths",
+   "city": "Melbourne"
+  },
+  {
+   "code": "9300645110227",
+   "price": 3.3,
+   "price_per": null,
+   "date": "2026-12-06",
+   "store": "Woolworths",
+   "city": "Melbourne"
+  },
+  {
+   "code": "9300645138290",
+   "price": 3.3,
+   "price_per": null,
+   "date": "2026-12-06",
+   "store": "Woolworths",
+   "city": "Melbourne"
+  },
+  {
+   "code": "9300645111125",
+   "price": 3.3,
+   "price_per": null,
+   "date": "2026-12-06",
+   "store": "Woolworths",
+   "city": "Melbourne"
+  },
+  {
+   "code": "9310645102559",
+   "price": 2.8,
+   "price_per": null,
+   "date": "2026-12-16",
+   "store": "Coles",
+   "city": "Melbourne"
+  },
+  {
+   "code": "9352744000022",
+   "price": 3.7,
+   "price_per": null,
+   "date": "2026-12-16",
+   "store": "Coles",
+   "city": "Melbourne"
+  },
+  {
+   "code": "9310645363592",
+   "price": 13.5,
+   "price_per": null,
+   "date": "2026-12-16",
+   "store": "Coles",
+   "city": "Melbourne"
+  },
+  {
+   "code": "9109310645310183",
+   "price": 10.88,
+   "price_per": null,
+   "date": "2026-12-16",
+   "store": "Coles",
+   "city": "Melbourne"
+  },
+  {
+   "code": "08941664",
+   "price": 4.99,
+   "price_per": null,
+   "date": "2026-12-19",
+   "store": "Aldi",
+   "city": "Kilmore"
+  },
+  {
+   "code": "9300652810011",
+   "price": 18.0,
+   "price_per": null,
+   "date": "2026-12-20",
+   "store": "Coles",
+   "city": "Newcastle"
+  },
+  {
+   "code": "9310645389837",
+   "price": 9.0,
+   "price_per": null,
+   "date": "2026-12-21",
+   "store": "Coles",
+   "city": "Melbourne"
+  },
+  {
+   "code": "9310645500676",
+   "price": 6.0,
+   "price_per": null,
+   "date": "2026-12-21",
+   "store": "Coles",
+   "city": "Melbourne"
+  },
+  {
+   "code": "9556041612685",
+   "price": 4.5,
+   "price_per": null,
+   "date": "2026-12-21",
+   "store": "Coles",
+   "city": "Melbourne"
+  },
+  {
+   "code": "9556041608480",
+   "price": 4.5,
+   "price_per": null,
+   "date": "2026-12-21",
+   "store": "Coles",
+   "city": "Melbourne"
+  },
+  {
+   "code": "9310645102559",
+   "price": 2.8,
+   "price_per": null,
+   "date": "2026-12-21",
+   "store": "Coles",
+   "city": "Melbourne"
+  },
+  {
+   "code": "9324306013030",
+   "price": 22.0,
+   "price_per": null,
+   "date": "2026-12-21",
+   "store": "Coles",
+   "city": "Melbourne"
+  },
+  {
+   "code": "9300609221815",
+   "price": 3.2,
+   "price_per": null,
+   "date": "2026-12-29",
+   "store": "Foodland",
+   "city": "Adelaide"
+  },
+  {
+   "code": "9310175700126",
+   "price": 58.5,
+   "price_per": null,
+   "date": "2026-12-29",
+   "store": "Foodland",
    "city": "Adelaide"
   }
  ]
